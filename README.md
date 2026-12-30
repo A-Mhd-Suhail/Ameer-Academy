@@ -21,7 +21,7 @@ On a computer, everything the admin saves goes into `data/content.json`, with th
 ## Put it online with Vercel
 Vercel publishes every push to `main`. The pages work straight away. The admin portal needs two things, set once in the Vercel project:
 1. **Password:** Settings, then Environment Variables. Add `ADMIN_PASSWORD` for Production. Admin sign-in stays closed online until this is set, and `123` is never used there by default.
-2. **Storage:** Storage, then Create Database, then Blob. Choose **Private** access and connect it to this project. Saved content goes into `content.json` in that store.
+2. **Storage:** Storage, then Create Storage, then Blob. Choose **Private** access and connect it to this project. Saved content goes into `content.json` in that store.
 
 Then open Deployments and redeploy the latest one, because new settings only reach new deployments.
 Students see a saved change within about a minute. The online site and the site on your computer keep separate content.

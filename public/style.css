@@ -144,5 +144,15 @@ dialog{border:0;border-radius:8px;padding:26px 28px;max-width:min(480px,92vw);co
  .col button{background:var(--pale)}.col button::after{display:none}.chs{grid-template-columns:1fr}}
 @media(max-width:820px){.ticker{width:100%}}
 @media(max-width:560px){.name{padding-inline:6px}body{font-size:19px}h2{font-size:25px}.wrap{padding-inline:16px}.qa summary{flex-wrap:wrap}.qa summary span{flex-basis:70%}.qa summary::after{margin-left:auto}.reach{grid-template-columns:1fr;justify-items:center;gap:14px;padding-bottom:20px}#contactbtn,.reach .adminlink{grid-column:1;justify-self:center}
+ .opt{flex-wrap:wrap}.opt span{flex-basis:60%}.opt em{flex-basis:100%;padding-left:56px}.opt em:empty{display:none}
  .editor{padding:14px 14px 0}.savebar{margin-inline:-14px;padding:10px 14px;flex-wrap:wrap}#st{width:100%}.savebar .btn{flex:1;padding-inline:8px}.syms{flex-wrap:nowrap;overflow-x:auto}.syms button{flex:none;height:40px}.tcard{flex-direction:column;align-items:stretch}.tcard textarea{flex:none}.tcard .mini{justify-content:flex-end}.qcard{padding-inline:12px}.deskhead>.btn{margin-left:0}}
+/* phones and tablets. Nothing here reaches a computer with a mouse and a wide window */
+/* the open menu lies over the page instead of pushing it down */
+@media(max-width:820px){header{height:var(--bar)}.syms{top:var(--bar)}}
+/* tablet held upright: use the width */
+@media(min-width:600px) and (max-width:820px){.chs{grid-template-columns:1fr 1fr;column-gap:28px}.classes{grid-template-columns:repeat(4,1fr)}.wide{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-content:start}.col a.big+a{margin-top:0}}
+/* phone held sideways: a long menu scrolls inside itself */
+@media(min-width:821px) and (max-height:600px){.mega{max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain}}
+/* fingers need bigger targets than a mouse does */
+@media(pointer:coarse){.col .row a{min-height:44px}.head .crumb a,.swap a{display:inline-flex;align-items:center;min-height:44px}.head .crumb{margin-block:-10px 4px}.syms button{width:44px;height:44px}.mini button{min-height:44px;min-width:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -44,6 +44,8 @@ const cls = s => s.toLowerCase();
   const nav = $("#nav"), burger = $("#burger"), menus = [];
   const GROUPS = [["junior", "Class 1–9"], ["10", "Class 10"], ["11", "Class 11"], ["12", "Class 12"]];
   const mouse = e => e.pointerType === "mouse" && matchMedia("(min-width:821px)").matches;
+  // In the phone menu the boards are stacked: closing one on the way to the other would move it from under the finger
+  const stacked = el => burger.offsetParent && nav.contains(el);
   $$(".drop").forEach(drop => {
     const board = drop.dataset.board, btn = $(".dropbtn", drop), mega = $(".mega", drop), classes = $(".classes", drop), subjects = $(".wide", drop);
     let group = null, timer, intent, byMouse = false;
@@ -65,7 +67,7 @@ const cls = s => s.toLowerCase();
     drop.addEventListener("pointerleave", e => { if (mouse(e)) { clearTimeout(intent); timer = setTimeout(close, 280); } });
     drop.addEventListener("pointermove", () => clearTimeout(timer));
     btn.addEventListener("pointerdown", e => (byMouse = mouse(e)));
-    btn.addEventListener("click", () => { if (byMouse) open(); else isOpen() ? close() : open(); byMouse = false; });
+    btn.addEventListener("click", () => { if (byMouse) open(); else isOpen() ? close() : open(); byMouse = false; if (stacked(btn) && isOpen()) btn.scrollIntoView({ block: "nearest" }); });
     // A short pause before switching lets the pointer cross to the subjects
     mega.addEventListener("pointerover", e => {
       const b = e.target.closest("button"); clearTimeout(intent);
@@ -76,7 +78,7 @@ const cls = s => s.toLowerCase();
       if (b) { clearTimeout(intent); pick(b.dataset.key); }
       else if (e.target.closest("a")) closeMenus();
     });
-    drop.addEventListener("focusout", e => { if (e.relatedTarget && !drop.contains(e.relatedTarget)) close(); });
+    drop.addEventListener("focusout", e => { if (e.relatedTarget && !drop.contains(e.relatedTarget) && !stacked(e.relatedTarget)) close(); });
     drop.addEventListener("keydown", e => {
       if (!isOpen()) return;
       if (e.key === "Escape") { close(); btn.focus(); return; }
@@ -94,7 +96,7 @@ const cls = s => s.toLowerCase();
       }
     });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen()) close(); });
-    document.addEventListener("pointerdown", e => { if (isOpen() && !drop.contains(e.target)) close(); });
+    document.addEventListener("pointerdown", e => { if (isOpen() && !drop.contains(e.target) && !stacked(e.target)) close(); });
   });
   const closeAll = () => menus.forEach(m => m.close());
   window.closeMenus = () => { closeAll(); nav.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); };

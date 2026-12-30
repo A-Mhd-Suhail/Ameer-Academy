@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 3000;
 // 123 is only for a computer. Online there is no admin sign-in until ADMIN_PASSWORD is set.
 const PASSWORD = (process.env.ADMIN_PASSWORD || "").trim() ? process.env.ADMIN_PASSWORD : HOSTED ? null : "123";
 const CLOSED = "Admin sign-in is closed until ADMIN_PASSWORD is set in the Vercel project's settings.";
-const NO_STORAGE = "Saving is off because no storage is connected. Add FIREBASE_SERVICE_ACCOUNT and FIREBASE_DATABASE_URL in the Vercel project's settings, then redeploy.";
+const NO_STORAGE = `Saving is off because no storage is connected: ${store.wrong}. Fix it in the Vercel project's settings, then redeploy.`;
 const PROBLEM = PASSWORD === null ? CLOSED : store.ready ? "" : NO_STORAGE;
 const PUBLIC = path.join(__dirname, "public");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };

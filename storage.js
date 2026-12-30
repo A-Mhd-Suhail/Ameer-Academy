@@ -31,12 +31,15 @@ function onDisk() {
 
 // The key is a Google service account. It is read from settings only and must never be in this repository.
 function firebaseKey() {
-  const url = (process.env.FIREBASE_DATABASE_URL || "").trim().replace(/\/+$/, "");
+  const url = (process.env.FIREBASE_DATABASE_URL || "").trim().replace(/\/+$/, ""), raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  // What is wrong is named for the admin, never the value itself
+  if (!url || !raw) return { wrong: [!url && "FIREBASE_DATABASE_URL", !raw && "FIREBASE_SERVICE_ACCOUNT"].filter(Boolean).join(" and ") + " is missing" };
   try {
-    const key = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+    const key = JSON.parse(raw);
     crypto.createPrivateKey(key.private_key);
-    return url && key.client_email ? { url, key } : null;
-  } catch { return null; }
+    if (key.client_email) return { url, key };
+  } catch {}
+  return { wrong: "FIREBASE_SERVICE_ACCOUNT is not the whole key file" };
 }
 
 function onFirebase({ url, key }) {
@@ -79,5 +82,5 @@ function onFirebase({ url, key }) {
 }
 
 const firebase = firebaseKey();
-const off = { ready: false, async read() { return empty(); } };
-module.exports = { HOSTED, store: firebase ? onFirebase(firebase) : HOSTED ? off : onDisk() };
+const off = { ready: false, wrong: firebase.wrong, async read() { return empty(); } };
+module.exports = { HOSTED, store: firebase.key ? onFirebase(firebase) : HOSTED ? off : onDisk() };

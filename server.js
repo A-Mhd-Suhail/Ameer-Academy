@@ -1,5 +1,6 @@
 // Dr. M. Ameer Ali Tuition website. On a computer it needs only Node.js 18 or newer, no packages.
-// Start:  node server.js      Settings: PORT, ADMIN_PASSWORD, DATA_DIR
+// Start:  node server.js      Settings: PORT, ADMIN_PASSWORD, DATA_DIR,
+// FIREBASE_SERVICE_ACCOUNT, FIREBASE_DATABASE_URL
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { HOSTED, store } = require("./storage.js");
 
@@ -7,7 +8,7 @@ const PORT = process.env.PORT || 3000;
 // 123 is only for a computer. Online there is no admin sign-in until ADMIN_PASSWORD is set.
 const PASSWORD = (process.env.ADMIN_PASSWORD || "").trim() ? process.env.ADMIN_PASSWORD : HOSTED ? null : "123";
 const CLOSED = "Admin sign-in is closed until ADMIN_PASSWORD is set in the Vercel project's settings.";
-const NO_STORAGE = "Saving is off because no storage is connected. Connect a private Blob store to the project in Vercel, then redeploy.";
+const NO_STORAGE = "Saving is off because no storage is connected. Add FIREBASE_SERVICE_ACCOUNT and FIREBASE_DATABASE_URL in the Vercel project's settings, then redeploy.";
 const PROBLEM = PASSWORD === null ? CLOSED : store.ready ? "" : NO_STORAGE;
 const PUBLIC = path.join(__dirname, "public");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };

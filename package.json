@@ -3,6 +3,5 @@
   "version": "1.0.0",
   "private": true,
   "scripts": { "start": "node server.js", "test": "node --test test/hosted.test.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "@vercel/blob": "^3.0.1" }
+  "engines": { "node": ">=18" }
 }

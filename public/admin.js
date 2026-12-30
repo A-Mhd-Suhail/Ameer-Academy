@@ -15,7 +15,7 @@ window.Admin = (() => {
   function login(msg) {
     main.innerHTML = `<section class="wrap login"><form id="lf"><h1>Admin</h1><p>Sign in to add questions, answers and short tips.</p>
       <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
-      <p class="err" id="lerr" role="alert">${esc(msg || "")}</p><button class="btn">Sign in</button></form></section>`;
+      <p class="err" id="lerr" role="alert">${esc(msg || Store.problem)}</p><button class="btn">Sign in</button></form></section>`;
     $("#pw").focus();
     $("#lf").addEventListener("submit", async e => {
       e.preventDefault(); const b = $("#lf button"); b.disabled = true;

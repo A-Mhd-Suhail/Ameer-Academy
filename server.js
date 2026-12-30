@@ -1,30 +1,27 @@
-// Dr. M. Ameer Ali Tuition website. Needs only Node.js 18 or newer, no packages.
+// Dr. M. Ameer Ali Tuition website. On a computer it needs only Node.js 18 or newer, no packages.
 // Start:  node server.js      Settings: PORT, ADMIN_PASSWORD, DATA_DIR
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
+const { HOSTED, store } = require("./storage.js");
 
 const PORT = process.env.PORT || 3000;
-const PASSWORD = process.env.ADMIN_PASSWORD || "123";
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
-const FILE = path.join(DATA_DIR, "content.json");
+// 123 is only for a computer. Online there is no admin sign-in until ADMIN_PASSWORD is set.
+const PASSWORD = (process.env.ADMIN_PASSWORD || "").trim() ? process.env.ADMIN_PASSWORD : HOSTED ? null : "123";
+const CLOSED = "Admin sign-in is closed until ADMIN_PASSWORD is set in the Vercel project's settings.";
+const NO_STORAGE = "Saving is off because no storage is connected. Connect a private Blob store to the project in Vercel, then redeploy.";
+const PROBLEM = PASSWORD === null ? CLOSED : store.ready ? "" : NO_STORAGE;
 const PUBLIC = path.join(__dirname, "public");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-// A damaged file stops the start on purpose, so it is never overwritten with an empty one.
-const db = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : { chapters: {}, courses: {}, settings: {} };
-
-function persist() {
-  const tmp = FILE + ".tmp";
-  fs.writeFileSync(tmp, JSON.stringify(db));
-  if (fs.existsSync(FILE)) fs.copyFileSync(FILE, FILE + ".bak");
-  fs.renameSync(tmp, FILE);
-}
-
-const sessions = new Map(), fails = new Map();
+const fails = new Map();
 const HOURS = 3600e3;
 const hash = s => crypto.createHash("sha256").update(String(s)).digest();
-const token = req => (/(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie || "") || [])[1];
-const isAdmin = req => (sessions.get(token(req)) || 0) > Date.now();
+// The sign-in cookie is its end time plus a signature made with the password, so every copy of the server can check
+// it without shared memory, and changing the password ends all sign-ins.
+const sign = end => crypto.createHmac("sha256", hash("ameer-session:" + PASSWORD)).update(String(end)).digest("hex");
+function isAdmin(req) {
+  const [, end, mac] = /(?:^|;\s*)sid=(\d+)\.([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || "") || [];
+  return PASSWORD !== null && Number(end) > Date.now() && crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(sign(end)));
+}
 const client = req => (req.headers["x-forwarded-for"] || "").split(",").pop().trim() || req.socket.remoteAddress;
 
 const COURSE = /^(cbse|tn)-(1[0-2]|[1-9])-(maths|science)$/;
@@ -74,25 +71,31 @@ function readBody(req) {
   });
 }
 
+let lastFresh = 0;
 async function api(req, res, route) {
   const cookie = (v, age) => ({ "Set-Cookie": `sid=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${req.headers["x-forwarded-proto"] === "https" ? "; Secure" : ""}` });
   if (req.method === "GET" && route === "index") {
-    const counts = {};
+    const admin = isAdmin(req), db = await store.read(admin), counts = {};
     for (const [id, c] of Object.entries(db.chapters)) counts[id] = tally(c);
-    return send(res, 200, { site: "ameer-ali", counts, courses: db.courses, settings: db.settings.site || {}, admin: isAdmin(req) });
+    return send(res, 200, { site: "ameer-ali", counts, courses: db.courses, settings: db.settings.site || {}, admin, problem: PROBLEM });
   }
   const [kind, id] = route.split("/");
   if (req.method === "GET" && kind === "chapters" && validId.chapters(id)) {
-    const c = db.chapters[id];
-    return send(res, 200, !c ? null : isAdmin(req) ? { ...c, full: true } : forStudent(c));
+    const admin = isAdmin(req), c = (await store.read(admin)).chapters[id];
+    return send(res, 200, !c ? null : admin ? { ...c, full: true } : forStudent(c));
   }
   if (req.method === "POST" && kind === "test" && validId.chapters(id)) {
-    const { at, answers } = await readBody(req), qs = (db.chapters[id]?.qa || []).filter(isTest);
-    if (!qs.length || at !== db.chapters[id].at) return send(res, 409, { error: "This test has just been changed. Reload the page and take the new one." });
+    const { at, answers } = await readBody(req);
+    let c = (await store.read()).chapters[id];
+    // The student may have a newer test than an ordinary read returns. Fresh reads are limited, so they can't be used up.
+    if (at !== c?.at && Date.now() - lastFresh > 5000) { lastFresh = Date.now(); c = (await store.read(true)).chapters[id]; }
+    const qs = (c?.qa || []).filter(isTest);
+    if (!qs.length || at !== c.at) return send(res, 409, { error: "This test has just been changed. Reload the page and take the new one." });
     const results = qs.map((x, i) => ({ ok: list(answers)[i] === x.correct, correct: x.correct }));
     return send(res, 200, { score: results.filter(r => r.ok).length, results });
   }
   if (req.method === "POST" && route === "login") {
+    if (PASSWORD === null) return send(res, 503, { error: CLOSED });
     const who = client(req), f = fails.get(who);
     if (f && f.until > Date.now() && f.n >= 10) return send(res, 429, { error: "Too many wrong passwords. Try again in 10 minutes." });
     const { password } = await readBody(req);
@@ -101,26 +104,20 @@ async function api(req, res, route) {
       return send(res, 401, { error: "That password is not correct." });
     }
     fails.delete(who);
-    for (const [k, t] of sessions) if (t < Date.now()) sessions.delete(k);
-    const sid = crypto.randomBytes(24).toString("hex");
-    sessions.set(sid, Date.now() + 12 * HOURS);
-    return send(res, 200, { ok: true }, cookie(sid, 43200));
+    const end = Date.now() + 12 * HOURS;
+    return send(res, 200, { ok: true }, cookie(`${end}.${sign(end)}`, 43200));
   }
-  if (req.method === "POST" && route === "logout") { sessions.delete(token(req)); return send(res, 200, { ok: true }, cookie("", 0)); }
+  if (req.method === "POST" && route === "logout") return send(res, 200, { ok: true }, cookie("", 0));
   if (req.method === "PUT" && Object.hasOwn(clean, kind) && validId[kind](id || "")) {
     if (!isAdmin(req)) return send(res, 401, { error: "Your sign-in has ended. Sign in again to save." });
-    const next = clean[kind](await readBody(req)), before = db[kind][id];
-    db[kind][id] = next;
-    try { persist(); } catch (e) {
-      if (before === undefined) delete db[kind][id]; else db[kind][id] = before;
-      throw e;
-    }
+    if (!store.ready) return send(res, 503, { error: "Not saved. " + NO_STORAGE });
+    await store.save(kind, id, clean[kind](await readBody(req)));
     return send(res, 200, { ok: true });
   }
   send(res, 404, { error: "Not found." });
 }
 
-http.createServer(async (req, res) => {
+async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   try {
@@ -136,4 +133,6 @@ http.createServer(async (req, res) => {
     if (typeof e.code !== "number" && !(e instanceof URIError)) console.error(e);
     if (!res.headersSent) send(res, typeof e.code === "number" ? e.code : e instanceof URIError ? 400 : 500, { error: typeof e.code === "number" ? e.message : "The server could not finish that. Nothing was changed." });
   }
-}).listen(PORT, () => console.log(`Website running at http://localhost:${PORT}`));
+}
+module.exports = handler;
+if (require.main === module) http.createServer(handler).listen(PORT, () => console.log(`Website running at http://localhost:${PORT}`));

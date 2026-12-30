@@ -16,7 +16,7 @@ const Store = {
         const d = r.ok ? await r.json() : null;
         if (d?.site === "ameer-ali") {
           this.mode = "server";
-          Object.assign(this, { counts: d.counts, courses: d.courses, settings: d.settings, admin: d.admin });
+          Object.assign(this, { counts: d.counts, courses: d.courses, settings: d.settings, admin: d.admin, problem: d.problem || "" });
           return;
         }
       } catch {}
@@ -112,7 +112,8 @@ const Store = {
       try { r = await fetch("api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) }); }
       catch { throw new Error("The website could not be reached. Check your connection."); }
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Sign-in did not work. Try again.");
-    } else if (password !== "123") throw new Error("That password is not correct.");
+    } else if (this.problem) throw new Error(this.problem);
+    else if (password !== "123") throw new Error("That password is not correct.");
     this.admin = true;
   },
   async logout() { this.admin = false; if (this.mode === "server") await fetch("api/logout", { method: "POST" }).catch(() => {}); },

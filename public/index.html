@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tuition by Dr. M. Ameer Ali</title>
+<meta name="claude:search" content="A tuition website for Maths and Science, Classes 1 to 12, CBSE and Tamil Nadu State Board. Students pick a class and subject from the CBSE and State Board menus on a simple white, yellow and blue landing page, then open chapters with questions, answers and short tips. A password-protected admin portal edits every chapter.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Maths and Science tuition for Classes 1 to 12, CBSE and Tamil Nadu State Board. Questions, answers and short tips for every chapter.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23000'/%3E%3Ctext x='16' y='25' font-family='EB Garamond,Garamond,Georgia,serif' font-size='27' text-anchor='middle' fill='%23ffd23f'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..800&family=Rozha+One&family=Noto+Serif+Tamil:wght@400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header id="top">
+  <div class="bar">
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav" aria-label="Main">
+      <a href="#home" data-nav="home">Home</a>
+      <div class="drop" data-board="cbse">
+        <button class="dropbtn" aria-expanded="false" aria-controls="mega-cbse">CBSE</button>
+        <div id="mega-cbse" class="mega" hidden><div class="col classes"></div><div class="col wide"></div></div>
+      </div>
+      <div class="drop" data-board="tn">
+        <button class="dropbtn" aria-expanded="false" aria-controls="mega-tn">State Board</button>
+        <div id="mega-tn" class="mega" hidden><div class="col classes"></div><div class="col wide"></div></div>
+      </div>
+      <a href="#contact" data-nav="contact">Contact</a>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1"><p class="loading">Loading chapters…</p></main>
+<footer>
+  <div class="foot">
+    <p><b data-academy></b> by Dr. M. Ameer Ali<br>Maths and Science, Classes 1 to 12</p>
+    <p><a href="#home">Home</a><a href="#contact">Contact</a><a class="adminlink" href="#admin">Admin</a></p>
+  </div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="chapters.js"></script>
+<script src="starter.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

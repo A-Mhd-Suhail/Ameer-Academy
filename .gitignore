@@ -1,0 +1,14 @@
+# Saved site content stays on this computer
+data/
+
+# Local backups and old copies
+backup-*/
+*.old
+*.old[0-9]*
+
+# Logs, secrets and system files
+*.log
+.env
+.env.*
+node_modules/
+.DS_Store
